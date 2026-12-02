@@ -1,0 +1,48 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Upload test · minm.atrix Studio</title><link rel="stylesheet" href="style.css">
+<script src="https://accounts.google.com/gsi/client" async></script></head><body><main>
+<nav><a href="index.html">Home</a><a href="privacy.html">Privacy Policy</a><a href="terms.html">Terms</a></nav>
+<h1>Upload test</h1>
+<p class="dim">My own test page for minm.atrix Studio. Only my Google account (a test user of my app) can sign in. It uploads one video to my channel as private.</p>
+<p><input type="file" id="file" accept="video/mp4"></p>
+<p><input id="title" style="width:100%" value="API test · Your brain has a filter you never notice #shorts"></p>
+<p><button id="go">Sign in and upload (private)</button></p>
+<pre id="log" style="white-space:pre-wrap;font-size:14px"></pre>
+<script>
+{
+const CLIENT_ID = '200559552956-memr1l30akhchomem66dsa9ut2u55pft.apps.googleusercontent.com';
+const SCOPES = 'https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube';
+const log = (m) => { document.getElementById('log').textContent += m + '\n'; console.log('[mmtest] ' + m); };
+async function run(token) {
+  const f = document.getElementById('file').files[0];
+  if (!f) { log('Choose a video file first.'); return; }
+  const auth = { Authorization: 'Bearer ' + token };
+  const ch = await fetch('https://www.googleapis.com/youtube/v3/channels?part=snippet&mine=true', { headers: auth }).then(r => r.json());
+  if (!ch.items) { log('channels.list error: ' + JSON.stringify(ch)); return; }
+  log('Channel: ' + ch.items[0].snippet.title + ' (' + ch.items[0].id + ')');
+  const body = {
+    snippet: { title: document.getElementById('title').value, description: 'Upload test for minm.atrix Studio (my own channel). Re-upload of an already published Short.', tags: ['confirmation bias', 'psychology', 'cognitive bias'], categoryId: '27', defaultLanguage: 'en', defaultAudioLanguage: 'en' },
+    status: { privacyStatus: 'private', selfDeclaredMadeForKids: false, containsSyntheticMedia: true, embeddable: true }
+  };
+  log('Starting resumable upload: ' + f.name + ' (' + (f.size / 1e6).toFixed(1) + ' MB)');
+  const init = await fetch('https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status&notifySubscribers=false', {
+    method: 'POST', headers: { ...auth, 'Content-Type': 'application/json; charset=UTF-8', 'X-Upload-Content-Type': 'video/mp4', 'X-Upload-Content-Length': String(f.size) }, body: JSON.stringify(body) });
+  const loc = init.headers.get('Location');
+  if (!init.ok || !loc) { log('videos.insert init error ' + init.status + ': ' + await init.text()); return; }
+  const up = await fetch(loc, { method: 'PUT', headers: { 'Content-Type': 'video/mp4' }, body: f });
+  const v = await up.json();
+  if (!v.id) { log('Upload error ' + up.status + ': ' + JSON.stringify(v)); return; }
+  log('Uploaded: https://youtu.be/' + v.id + '  privacy=' + v.status.privacyStatus + '  uploadStatus=' + v.status.uploadStatus);
+  log('RESULT_OK ' + v.id);
+}
+document.getElementById('go').addEventListener('click', () => {
+  const tc = google.accounts.oauth2.initTokenClient({ client_id: CLIENT_ID, scope: SCOPES, callback: (r) => {
+    if (r.error) { log('Sign-in error: ' + r.error); return; }
+    run(r.access_token).catch(e => log('Error: ' + e));
+  }});
+  tc.requestAccessToken();
+});
+}
+</script>
+</main></body></html>
