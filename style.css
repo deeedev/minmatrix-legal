@@ -1,0 +1,6 @@
+body{margin:0;background:#0D0E11;color:#ECE6DA;font:17px/1.6 Inter,system-ui,sans-serif}
+main{max-width:720px;margin:0 auto;padding:48px 24px}
+h1,h2{font-family:Lora,Georgia,serif;font-weight:600}
+h1{font-size:34px;margin:0 0 4px}.mark{font-family:"Anonymous Pro",ui-monospace,monospace}
+.dot{color:#FFB23F}a{color:#5CC8FF}.dim{color:#787A82;font-size:14px}
+nav a{margin-right:16px;font-family:ui-monospace,monospace;font-size:14px}
